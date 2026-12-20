@@ -1,2 +1,5 @@
 env
 .env
+.vscode
+learningstreamlit.py
+5_ollama_app.ipynb
