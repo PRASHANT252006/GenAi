@@ -8,3 +8,5 @@ langchain-groq
 langchain-ollama
 langchain-tavily
 langgraph
+sqlalchemy
+langchain-community==0.4.2
