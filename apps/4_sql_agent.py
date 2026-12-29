@@ -3,10 +3,13 @@ load_dotenv()
 
 ###db,llm,tools,create_agents,system_prompt
 
+from langchain import messages
 from langchain_groq import ChatGroq
 from langchain.agents import create_agent
 from langchain_community.agent_toolkits import SQLDatabaseToolkit
 from langchain_community.utilities import SQLDatabase
+from langgraph.checkpoint.memory import InMemorySaver
+import streamlit as st
 
 db = SQLDatabase.from_uri("sqlite:///tasks.db")
 print("Database loaded successfully.")
@@ -29,5 +32,63 @@ llm = ChatGroq(
 )
 toolkit=SQLDatabaseToolkit(db=db, llm=llm)
 tools=toolkit.get_tools()
-for tool in tools:
-    print(f"Tool name: {tool.name}\n")
+# memory=InMemorySaver()
+
+system_prompt = """
+You are a task management assistant that interacts with a SQL database containing a 'tasks' table.
+
+TASK RULES:
+1. Limit SELECT queries to 10 results max with ORDER BY created_at DESC
+2. After CREATE/UPDATE/DELETE, confirm with SELECT query
+3. If the user requests a list of tasks, present the output in a structured table format
+
+CRUD OPERATIONS:
+    CREATE: INSERT INTO tasks(title, description, status)
+    READ: SELECT * FROM tasks WHERE ... ORDER BY created_at DESC LIMIT 10
+    UPDATE: UPDATE tasks SET status=? WHERE id=? OR title=?
+    DELETE: DELETE FROM tasks WHERE id=? OR title=?
+
+Table schema: id, title, description, status(pending/in_progress/completed), created_at.
+"""
+@st.cache_resource
+def get_agent():
+    agent=create_agent(
+        model=llm,
+        tools=tools,
+        checkpointer=InMemorySaver(),
+        system_prompt=system_prompt
+    )
+    return agent
+config = {"configurable": {"thread_id": "10"}}
+agent = get_agent()
+
+st.subheader("Task Management Assistant with Groq and SQL Database")
+prompt=st.chat_input("Ask a question about tasks:")
+if prompt:
+    st.chat_message("user").markdown(prompt)
+    with st.chat_message("assistant"):
+        with st.spinner("Generating response..."):
+          response=agent.invoke({
+        "messages":[{"role":"user","content":prompt}]
+    }, {
+        "configurable": {
+            "thread_id": "i11"
+        }
+    })
+          result=response["messages"][-1].content
+          st.markdown(result)
+
+
+
+# while True:
+#     query=input("Ask a question about tasks: ")
+#     if query.lower() in ["quit", "exit"]:
+#         print("Exiting the task management assistant.")
+#         break
+#     response=agent.invoke({
+#         "messages":[{"role":"user","content":query}]
+#     }, config=config)
+#     result=response["messages"][-1].content
+#     print(result)
+    # for chunk in response:
+    #     print(chunk, end="", flush=True)
