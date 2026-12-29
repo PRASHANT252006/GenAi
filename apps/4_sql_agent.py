@@ -20,3 +20,14 @@ CREATE TABLE IF NOT EXISTS tasks (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 )
 """)
+
+#llm,tools,memeory,system_prompt
+llm = ChatGroq(
+    model="openai/gpt-oss-120b",
+    temperature=0,
+    streaming=True
+)
+toolkit=SQLDatabaseToolkit(db=db, llm=llm)
+tools=toolkit.get_tools()
+for tool in tools:
+    print(f"Tool name: {tool.name}\n")
