@@ -63,9 +63,17 @@ config = {"configurable": {"thread_id": "10"}}
 agent = get_agent()
 
 st.subheader("Task Management Assistant with Groq and SQL Database")
+
+if "messages" not in st.session_state:
+          st.session_state.messages=[]
+              
+for message in st.session_state.messages:
+    st.chat_message(message["role"]).markdown(message["content"])
+
 prompt=st.chat_input("Ask a question about tasks:")
 if prompt:
     st.chat_message("user").markdown(prompt)
+    st.session_state.messages.append({"role":"user","content":prompt})
     with st.chat_message("assistant"):
         with st.spinner("Generating response..."):
           response=agent.invoke({
@@ -77,6 +85,7 @@ if prompt:
     })
           result=response["messages"][-1].content
           st.markdown(result)
+          st.session_state.messages.append({"role":"assistant","content":result})   
 
 
 
